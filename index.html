@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<title>Heart</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  html,body{
+    height:100%;
+    height:100dvh;
+    margin:0;
+    overscroll-behavior:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  body{
+    background:#181014;
+    color:#fff;
+    overflow:hidden;
+    font-family:'Share Tech Mono',monospace;
+    user-select:none;
+    -webkit-user-select:none;
+    touch-action:manipulation;
+  }
+  canvas{
+    position:fixed;
+    inset:0;
+    width:100%;
+    height:100%;
+    display:block;
+  }
+
+  #boot{
+    position:fixed;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    transition:opacity .25s ease;
+    z-index:3;
+  }
+  #boot.hide{opacity:0;pointer-events:none}
+
+  @keyframes heartbeatBtn {
+    0%   { transform: scale(1); }
+    15%  { transform: scale(1.1); }
+    30%  { transform: scale(0.98); }
+    45%  { transform: scale(1.07); }
+    70%  { transform: scale(1); }
+    100% { transform: scale(1); }
+  }
+
+  #boot button{
+    padding:15px 32px;
+    border:0;
+    border-radius:14px;
+    background:linear-gradient(135deg,#ff3b6b,#ff85a1);
+    color:#fff;
+    font:inherit;
+    font-size:16px;
+    letter-spacing:.1em;
+    cursor:pointer;
+    box-shadow:0 0 22px rgba(255,59,107,.7);
+    animation:heartbeatBtn 1.2s infinite ease-in-out;
+    will-change:transform;
+    touch-action:manipulation;
+  }
+  #boot button:active{transform:scale(0.95)}
+  #boot button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+  #centerWrap{
+    position:fixed;
+    left:0;
+    right:0;
+    top:48%;
+    text-align:center;
+    pointer-events:none;
+    opacity:0;
+    transform:translate3d(0,-50%,0) scale(1);
+    transition:opacity .6s ease;
+    z-index:4;
+    padding:0 16px;
+    will-change:transform, opacity;
+  }
+  #centerWrap.show{opacity:1}
+
+  #centerMsg{
+    font-family:'Cormorant Garamond',Georgia,serif;
+    font-weight:700;
+    font-size:clamp(22px,6.5vw,38px);
+    letter-spacing:.05em;
+    color:#fff;
+    text-shadow:0 0 14px rgba(255,45,85,.95);
+    word-break:break-word;
+  }
+
+  #subMsg{
+    margin-top:5px;
+    font-size:clamp(10px,3vw,14px);
+    letter-spacing:.16em;
+    color:rgba(255,214,226,.85);
+    text-shadow:0 0 8px rgba(255,77,121,.6);
+  }
+
+  #noteTrigger{
+    position:fixed;
+    left:50%;
+    bottom:calc(24px + env(safe-area-inset-bottom));
+    z-index:5;
+    padding:12px 22px;
+    border:1px solid rgba(255,158,187,.5);
+    border-radius:999px;
+    background:rgba(42,18,29,.86);
+    color:#ffe3ec;
+    font:12px/1 'Share Tech Mono',monospace;
+    letter-spacing:.12em;
+    cursor:pointer;
+    opacity:0;
+    pointer-events:none;
+    transform:translate3d(-50%,14px,0);
+    transition:opacity .55s ease, transform .55s ease, background .2s ease;
+    box-shadow:0 0 18px rgba(255,59,107,.35);
+    backdrop-filter:blur(6px);
+    -webkit-backdrop-filter:blur(6px);
+    touch-action:manipulation;
+    white-space:nowrap;
+  }
+  #noteTrigger.show{
+    opacity:1;
+    pointer-events:auto;
+    transform:translate3d(-50%,0,0);
+  }
+  #noteTrigger:active{background:rgba(255,59,107,.38)}
+
+  #loveModal{
+    position:fixed;
+    inset:0;
+    z-index:10;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:28px calc(22px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(22px + env(safe-area-inset-left));
+    background:rgba(10,5,9,.76);
+    backdrop-filter:blur(6px);
+    -webkit-backdrop-filter:blur(6px);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .3s ease;
+  }
+  #loveModal.open{
+    opacity:1;
+    pointer-events:auto;
+  }
+
+  @keyframes rgbBorderFlow {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  .love-stage{
+    position:relative;
+    max-width:460px;
+    width:100%;
+    padding:3px;
+    border-radius:18px;
+    background:linear-gradient(120deg,#ff2a5f,#ff9a00,#38ef7d,#00d2ff,#b54cff,#ff2a5f);
+    background-size:300% 300%;
+    animation:rgbBorderFlow 4.5s linear infinite;
+    box-shadow:0 0 26px rgba(255,59,107,.45), 0 0 42px rgba(0,210,255,.22);
+  }
+
+  .orbit-tag{
+    position:fixed;
+    left:0;
+    top:0;
+    font-family:'Share Tech Mono',monospace;
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:.12em;
+    color:#fff;
+    text-shadow:0 0 8px rgba(255,255,255,.75), 0 0 14px #ff3b6b;
+    pointer-events:none;
+    z-index:11;
+    white-space:nowrap;
+    will-change:transform;
+  }
+
+  .love-card{
+    position:relative;
+    max-height:76dvh;
+    overflow-y:auto;
+    width:100%;
+    box-sizing:border-box;
+    padding:26px 22px 22px;
+    border-radius:15px;
+    background:linear-gradient(165deg,rgba(44,16,29,.97),rgba(19,10,16,.99));
+    text-align:center;
+  }
+
+  .love-title{
+    font-family:'Cinzel','Cormorant Garamond',Georgia,serif;
+    font-size:clamp(22px,6vw,28px);
+    font-weight:700;
+    letter-spacing:.14em;
+    background:linear-gradient(90deg,#ff85a1,#ffd166,#72efdd,#c77dff,#ff85a1);
+    background-size:200% auto;
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    animation:rgbBorderFlow 5s linear infinite;
+    margin-bottom:14px;
+  }
+
+  .love-body{
+    font-family:'Cormorant Garamond',Georgia,serif;
+    font-style:italic;
+    font-size:clamp(19px,5.2vw,23px);
+    font-weight:600;
+    line-height:1.55;
+    color:#fff4f8;
+    text-shadow:0 0 12px rgba(255,107,157,.32);
+    white-space:pre-line;
+  }
+
+  .love-close{
+    margin-top:20px;
+    padding:10px 22px;
+    border:1px solid rgba(255,158,187,.45);
+    border-radius:9px;
+    background:linear-gradient(135deg,rgba(255,59,107,.28),rgba(181,76,255,.22));
+    color:#ffe9f0;
+    font:12px/1 'Share Tech Mono',monospace;
+    letter-spacing:.12em;
+    cursor:pointer;
+    transition:transform .15s ease, background .2s ease;
+    touch-action:manipulation;
+  }
+  .love-close:active{transform:scale(0.95);background:rgba(255,59,107,.45)}
+
+  .hud{
+    position:fixed;
+    right:calc(12px + env(safe-area-inset-right));
+    top:calc(12px + env(safe-area-inset-top));
+    z-index:5;
+    display:flex;
+    gap:8px;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .35s ease;
+  }
+  .hud.show{opacity:1;pointer-events:auto}
+  .hud button{
+    padding:9px 13px;
+    border:1px solid rgba(255,143,163,.35);
+    border-radius:8px;
+    background:rgba(24,16,20,.88);
+    color:#ffb3c1;
+    font:11px/1 'Share Tech Mono',monospace;
+    cursor:pointer;
+    transition:background .2s ease;
+    touch-action:manipulation;
+  }
+  .hud button:active{background:rgba(255,59,107,.32)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="centerWrap">
+  <div id="centerMsg">XVICHA MIYVARXARRR</div>
+  <div id="subMsg">ALWAYS WITH YOU</div>
+</div>
+
+<button id="noteTrigger" type="button">💌 READ NOTE</button>
+
+<div id="loveModal" role="dialog" aria-modal="true">
+  <div class="love-stage" id="loveStage">
+    <div class="love-card">
+      <div id="loveTitle" class="love-title">XVICHA</div>
+      <div id="loveBody" class="love-body"></div>
+      <button id="closeNoteBtn" class="love-close" type="button">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<div class="hud" id="hud">
+  <button id="musicBtn" type="button">🔊 Music ON</button>
+</div>
+
+<div id="boot">
+  <button id="btn" type="button">OPEN HEART</button>
+</div>
+
+<script>
+// =====================================================================
+// >>> აი აქ ჩაწერე მუსიკის ფაილის სახელი ან ლინკი <<<
+// ფაილი უნდა იდოს იმავე საქაღალდეში, სადაც ეს .html ფაილია.
+const MUSIC_FILE = './Lovesong - Adele.mp3';
+// =====================================================================
+
+// >>> აქ ჩაწერე სასიყვარულო წერილის ტექსტი <<<
+const LOVE_NOTE_TITLE = 'XVICHA';
+const LOVE_NOTE_TEXT =
+`შენთან ყოფნისას ყველაფერი უფრო მშვიდი და ნათელია.
+მიუხედავად დროისა და მანძილისა, ჩემი გული ყოველთვის შენთანაა.
+ძალიან მიყვარხარ და მინდა სულ ასე გახარებულს გხედავდე.`;
+
+const ORBIT_PHRASE = 'MIYVARXAR XVICHA';    // ოთხკუთხედის გარშემო მოძრავი წარწერა
+const ORBIT_COUNT = 8;                   // რამდენი წარწერა ევლება ოთხკუთხედს
+
+const TEXT = 'XVICHA MIYVARXARRR';       // გულის შიგნით ტექსტი
+const OUTLINE_COUNT = 135;           // კონტურზე ტექსტების რაოდენობა
+const FILL_COUNT = 260;              // შიგნით ტექსტების რაოდენობა
+const BG_HEART_COUNT = 85;           // ფონზე მოძრავი გულების რაოდენობა
+const SPARK_COUNT = 45;              // მცურავი ნათების წერტილების რაოდენობა
+const MAX_KISSES = 40;               // მაქსიმალური კოცნის ნაწილაკები ერთდროულად
+
+document.getElementById('loveTitle').textContent = LOVE_NOTE_TITLE;
+document.getElementById('loveBody').textContent = LOVE_NOTE_TEXT;
+
+const cv = document.getElementById('c');
+const g = cv.getContext('2d', { alpha: false });
+let W = 0, H = 0, dpr = Math.min(devicePixelRatio || 1, 2);
+
+function resize(){
+  W = document.documentElement.clientWidth || innerWidth;
+  H = document.documentElement.clientHeight || innerHeight;
+  dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.width = (W * dpr) | 0;
+  cv.height = (H * dpr) | 0;
+}
+addEventListener('resize', resize);
+addEventListener('orientationchange', () => setTimeout(resize, 120));
+resize();
+
+const hx = t => 16 * Math.pow(Math.sin(t), 3);
+const hy = t => -(13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t));
+
+function inside(px, py){
+  const x = px / 16, y = -py / 16;
+  const a = x*x + y*y - 1;
+  return a*a*a - x*x*y*y*y < 0;
+}
+
+function fastBeat(sec, bpm = 78){
+  const period = 60 / bpm;
+  const p = ((sec % period) + period) % period / period;
+  const d1 = (p - 0.14) * 18;
+  const d2 = (p - 0.30) * 16;
+  return 1 / (1 + d1 * d1) + 0.72 / (1 + d2 * d2);
+}
+
+const PALETTE = ['#ffffff', '#fff0f5', '#ff2e55', '#ff1e42', '#ff6b9d', '#ff9ebb', '#ff477e'];
+
+const heartPath = new Path2D();
+for (let i = 0; i <= 20; i++){
+  const t = (i / 20) * Math.PI * 2;
+  const px = hx(t), py = hy(t);
+  if (i === 0) heartPath.moveTo(px, py);
+  else heartPath.lineTo(px, py);
+}
+heartPath.closePath();
+
+let bgHearts = [];
+function initBgHearts(){
+  bgHearts = Array.from({ length: BG_HEART_COUNT }, () => ({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    scale: 0.24 + Math.random() * 0.78,
+    vx: (Math.random() - 0.5) * 16,
+    vy: -(16 + Math.random() * 32),
+    swayAmp: 10 + Math.random() * 20,
+    swayFreq: 0.7 + Math.random() * 1.4,
+    phase: Math.random() * Math.PI * 2,
+    rot: (Math.random() - 0.5) * 0.7,
+    vRot: (Math.random() - 0.5) * 0.5,
+    alpha: 0.24 + Math.random() * 0.52,
+    color: PALETTE[(Math.random() * PALETTE.length) | 0]
+  }));
+}
+initBgHearts();
+
+let sparks = [];
+function initSparks(){
+  sparks = Array.from({ length: SPARK_COUNT }, () => ({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    r: 1.2 + Math.random() * 2.2,
+    vy: -(10 + Math.random() * 22),
+    phase: Math.random() * Math.PI * 2,
+    color: Math.random() > 0.4 ? '#ffd6e0' : '#ff6b9d'
+  }));
+}
+initSparks();
+
+// --- კოცნების ნაწილაკების სისტემა ---
+const kisses = [];
+let kissesActive = false;
+let kissSpawnTimer = null;
+
+function spawnKiss(){
+  if (!kissesActive || kisses.length >= MAX_KISSES) return;
+  const mobileScale = Math.min(1, W / 420);
+  kisses.push({
+    x: W * (0.18 + Math.random() * 0.64),
+    y: H + 24,
+    vy: 66 + Math.random() * 46,
+    swayAmp: (12 + Math.random() * 16) * mobileScale,
+    swayFreq: 1.8 + Math.random() * 1.6,
+    phase: Math.random() * Math.PI * 2,
+    rot: (Math.random() - 0.5) * 0.45,
+    size: (16 + Math.random() * 9) * Math.max(0.85, mobileScale),
+    alpha: 0.95,
+    glyph: Math.random() > 0.22 ? '💋' : '💕'
+  });
+}
+
+function startKissesAfterDelay(delayMs = 5000){
+  if (kissSpawnTimer) clearInterval(kissSpawnTimer);
+  setTimeout(() => {
+    kissesActive = true;
+    spawnKiss();
+    kissSpawnTimer = setInterval(spawnKiss, 320);
+  }, delayMs);
+}
+
+function renderKisses(nowSec, dt){
+  if (!kisses.length) return;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+
+  for (let i = kisses.length - 1; i >= 0; i--){
+    const k = kisses[i];
+    k.y -= k.vy * dt;
+    k.alpha -= 0.14 * dt;
+
+    if (k.y < -40 || k.alpha <= 0){
+      kisses.splice(i, 1);
+      continue;
+    }
+
+    const drawX = (k.x + Math.sin(nowSec * k.swayFreq + k.phase) * k.swayAmp) * dpr;
+    const drawY = k.y * dpr;
+    const cos = Math.cos(k.rot);
+    const sin = Math.sin(k.rot);
+
+    g.globalAlpha = Math.max(0, k.alpha);
+    g.font = (k.size * dpr).toFixed(1) + 'px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
+    g.setTransform(cos, sin, -sin, cos, drawX, drawY);
+    g.fillText(k.glyph, 0, 0);
+  }
+
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.globalAlpha = 1;
+}
+
+// --- ოთხკუთხედის გარშემო მოძრავი "MIYVARXAR XVICHA" წარწერები ---
+const loveModal = document.getElementById('loveModal');
+const loveStage = document.getElementById('loveStage');
+const orbitEls = [];
+
+for (let i = 0; i < ORBIT_COUNT; i++){
+  const el = document.createElement('div');
+  el.className = 'orbit-tag';
+  el.textContent = ORBIT_PHRASE;
+  loveModal.appendChild(el);
+  orbitEls.push(el);
+}
+
+function pointOnRectPerimeter(t, left, top, width, height){
+  const p = ((t % 1) + 1) % 1;
+  const perim = 2 * (width + height);
+  let dist = p * perim;
+
+  if (dist <= width){
+    return { x: left + dist, y: top };
+  }
+  dist -= width;
+  if (dist <= height){
+    return { x: left + width, y: top + dist };
+  }
+  dist -= height;
+  if (dist <= width){
+    return { x: left + width - dist, y: top + height };
+  }
+  dist -= width;
+  return { x: left, y: top + height - dist };
+}
+
+function updateOrbitTags(nowSec){
+  if (!loveModal.classList.contains('open')){
+    for (let i = 0; i < orbitEls.length; i++){
+      orbitEls[i].style.opacity = '0';
+    }
+    return;
+  }
+
+  const r = loveStage.getBoundingClientRect();
+  const pad = 12;
+  const left = r.left - pad;
+  const top = r.top - pad;
+  const width = r.width + pad * 2;
+  const height = r.height + pad * 2;
+  const speed = 0.045;
+
+  for (let i = 0; i < orbitEls.length; i++){
+    const el = orbitEls[i];
+    const t = nowSec * speed + i / ORBIT_COUNT;
+    const pt = pointOnRectPerimeter(t, left, top, width, height);
+    const hue = Math.round((nowSec * 90 + i * 45) % 360);
+    el.style.opacity = '1';
+    el.style.color = `hsl(${hue}, 100%, 72%)`;
+    el.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+  }
+}
+
+let items = [];
+function buildItems(){
+  items = [];
+  for (let i = 0; i < OUTLINE_COUNT; i++){
+    const t = (i / OUTLINE_COUNT) * Math.PI * 2;
+    const dx = 16*3*Math.pow(Math.sin(t),2)*Math.cos(t);
+    const dy = -(-13*Math.sin(t) + 10*Math.sin(2*t) + 6*Math.sin(3*t) + 4*Math.sin(4*t));
+    items.push({
+      x: hx(t),
+      y: hy(t),
+      rot: Math.atan2(dy, dx) * 0.52 + (Math.random() - 0.5) * 0.18,
+      size: 10 + Math.random() * 2,
+      at: (i / OUTLINE_COUNT) * 2400,
+      color: i % 3 === 0 ? '#ff9ebb' : '#ff4d79'
+    });
+  }
+
+  let n = 0;
+  while (n < FILL_COUNT){
+    const x = (Math.random() * 2 - 1) * 16.5;
+    const y = (Math.random() * 2 - 1) * 15.5;
+    if (!inside(x, y)) continue;
+    items.push({
+      x,
+      y,
+      rot: (Math.random() - 0.5) * 0.55 - 0.08,
+      size: 9 + Math.random() * 2.8,
+      at: 2100 + (n / FILL_COUNT) * 2400,
+      color: n % 4 === 0 ? '#ffc2d1' : '#ff3366'
+    });
+    n++;
+  }
+}
+buildItems();
+
+function renderBg(nowSec){
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const grad = g.createRadialGradient(W * 0.5, H * 0.5, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+  grad.addColorStop(0, '#321823');
+  grad.addColorStop(0.65, '#1e1017');
+  grad.addColorStop(1, '#120a0e');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, W, H);
+
+  const spanX = W + 90;
+  const spanY = H + 90;
+
+  for (let i = 0; i < bgHearts.length; i++){
+    const bh = bgHearts[i];
+    const rawX = bh.x + nowSec * bh.vx + Math.sin(nowSec * bh.swayFreq + bh.phase) * bh.swayAmp;
+    const rawY = bh.y + nowSec * bh.vy;
+    const x = ((rawX % spanX) + spanX) % spanX - 45;
+    const y = ((rawY % spanY) + spanY) % spanY - 45;
+    const rot = bh.rot + nowSec * bh.vRot;
+    const sc = bh.scale * (1 + Math.sin(nowSec * 4.5 + bh.phase) * 0.08) * dpr;
+
+    const cos = Math.cos(rot) * sc;
+    const sin = Math.sin(rot) * sc;
+    g.setTransform(cos, sin, -sin, cos, x * dpr, y * dpr);
+    g.globalAlpha = bh.alpha;
+    g.fillStyle = bh.color;
+    g.fill(heartPath);
+  }
+
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  for (let i = 0; i < sparks.length; i++){
+    const sp = sparks[i];
+    const rawY = sp.y + nowSec * sp.vy;
+    const y = ((rawY % spanY) + spanY) % spanY - 45;
+    const pulseAlpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(nowSec * 3.2 + sp.phase));
+    g.globalAlpha = pulseAlpha;
+    g.fillStyle = sp.color;
+    g.beginPath();
+    g.arc(sp.x, y, sp.r, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+}
+
+let opened = false;
+let openTime = 0;
+const centerWrap = document.getElementById('centerWrap');
+
+function renderHeart(now, nowSec){
+  const el = now - openTime;
+  const s = Math.min(W, H) / (W < 480 ? 34 : 36);
+  const beat = fastBeat(nowSec, 78);
+
+  const moveX = Math.sin(nowSec * 1.1) * (s * 0.22);
+  const moveY = Math.cos(nowSec * 1.3) * (s * 0.18);
+  const cx = W * 0.5 + moveX;
+  const cy = H * 0.5 - s * 1.1 + moveY;
+  const pulse = 1 + beat * 0.065;
+
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const haloR = s * 16 * pulse;
+  const halo = g.createRadialGradient(cx, cy, s * 2, cx, cy, haloR);
+  halo.addColorStop(0, 'rgba(255, 59, 107, 0.22)');
+  halo.addColorStop(0.6, 'rgba(255, 107, 157, 0.07)');
+  halo.addColorStop(1, 'rgba(255, 59, 107, 0)');
+  g.fillStyle = halo;
+  g.beginPath();
+  g.arc(cx, cy, haloR, 0, Math.PI * 2);
+  g.fill();
+
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+
+  let lastFont = '';
+  let lastColor = '';
+
+  for (let i = 0; i < items.length; i++){
+    const it = items[i];
+    if (el < it.at) continue;
+
+    const age = Math.min(1, (el - it.at) / 260);
+    const px = (cx + it.x * s * pulse) * dpr;
+    const py = (cy + it.y * s * pulse) * dpr;
+
+    const fontStr = (it.size * dpr).toFixed(1) + 'px "Share Tech Mono",monospace';
+    if (fontStr !== lastFont){
+      g.font = fontStr;
+      lastFont = fontStr;
+    }
+    if (it.color !== lastColor){
+      g.fillStyle = it.color;
+      lastColor = it.color;
+    }
+
+    g.globalAlpha = age;
+    const cos = Math.cos(it.rot);
+    const sin = Math.sin(it.rot);
+    g.setTransform(cos, sin, -sin, cos, px, py);
+    g.fillText(TEXT, 0, 0);
+  }
+
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.globalAlpha = 1;
+
+  if (centerWrap.classList.contains('show')){
+    const msgScale = 1 + beat * 0.065;
+    centerWrap.style.transform = `translate3d(${moveX.toFixed(1)}px, calc(-50% + ${moveY.toFixed(1)}px), 0) scale(${msgScale.toFixed(4)})`;
+  }
+}
+
+let lastNow = performance.now();
+function loop(now){
+  const dt = Math.min(0.05, (now - lastNow) * 0.001);
+  lastNow = now;
+  const nowSec = now * 0.001;
+
+  renderBg(nowSec);
+  if (opened) renderHeart(now, nowSec);
+  renderKisses(nowSec, dt);
+  updateOrbitTags(nowSec);
+
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// --- მუსიკის ჩართვა / პაუზა ---
+const player = new Audio(MUSIC_FILE);
+player.loop = true;
+player.preload = 'auto';
+player.playsInline = true;
+player.load();
+
+const musicBtn = document.getElementById('musicBtn');
+const hud = document.getElementById('hud');
+
+function playMusic(){
+  player.play().then(() => {
+    musicBtn.textContent = '🔊 Music ON';
+  }).catch(() => {
+    musicBtn.textContent = '🔇 Tap to Play';
+  });
+}
+
+musicBtn.addEventListener('click', () => {
+  if (player.paused){
+    playMusic();
+  } else {
+    player.pause();
+    musicBtn.textContent = '🔇 Paused';
+  }
+});
+
+// --- ღილაკი, სასიყვარულო ბარათი და 5 წამში კოცნების გაშვება ---
+const noteTrigger = document.getElementById('noteTrigger');
+const closeNoteBtn = document.getElementById('closeNoteBtn');
+
+noteTrigger.addEventListener('click', () => {
+  loveModal.classList.add('open');
+  startKissesAfterDelay(5000);
+});
+
+closeNoteBtn.addEventListener('click', () => {
+  loveModal.classList.remove('open');
+});
+
+loveModal.addEventListener('click', (e) => {
+  if (e.target === loveModal) loveModal.classList.remove('open');
+});
+
+const btn = document.getElementById('btn');
+const boot = document.getElementById('boot');
+
+btn.addEventListener('click', () => {
+  playMusic();
+  boot.classList.add('hide');
+  hud.classList.add('show');
+  opened = true;
+  openTime = performance.now();
+  setTimeout(() => {
+    centerWrap.classList.add('show');
+  }, 1400);
+  setTimeout(() => {
+    noteTrigger.classList.add('show');
+    startKissesAfterDelay(5000);
+  }, 5000);
+});
+</script>
+</body>
+</html>
